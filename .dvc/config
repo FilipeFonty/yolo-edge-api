@@ -1,4 +1,4 @@
 [core]
     remote = local_remote
 ['remote "local_remote"']
-    url = ssh://@00.64.89.49/home//dvc-storage
+    url = ssh://RPI_USER@100.64.89.49/home/RPI_USER/dvc-storage
