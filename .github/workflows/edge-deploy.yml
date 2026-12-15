@@ -45,27 +45,36 @@ jobs:
       - name: Download modelo para testes
         run: |
           pip install "dvc[ssh]"
-
           mkdir -p ~/.ssh
           echo "${{ secrets.RPI_SSH_KEY }}" | tr -d '\r' > ~/.ssh/dvc_key
           chmod 600 ~/.ssh/dvc_key
-
-          echo "===== DEBUG ====="
-          echo "HOST=${{ secrets.RPI_HOST }}"
-          echo "USER=${{ secrets.RPI_USER }}"
-
-          cat .dvc/config
-          cat .dvc/config.local || true
-
           dvc remote modify --local local_remote keyfile ~/.ssh/dvc_key
+          dvc pull
 
-          echo "===== TESTE SSH ====="
-          ssh -i ~/.ssh/dvc_key \
-            -o StrictHostKeyChecking=no \
-            ${{ secrets.RPI_USER }}@${{ secrets.RPI_HOST }} \
-            "echo SSH_OK"
+        # - name: Download modelo para testes
+        # run: |
+        #   pip install "dvc[ssh]"
 
-          dvc pull -v
+        #   mkdir -p ~/.ssh
+        #   echo "${{ secrets.RPI_SSH_KEY }}" | tr -d '\r' > ~/.ssh/dvc_key
+        #   chmod 600 ~/.ssh/dvc_key
+
+        #   echo "===== DEBUG ====="
+        #   echo "HOST=${{ secrets.RPI_HOST }}"
+        #   echo "USER=${{ secrets.RPI_USER }}"
+
+        #   cat .dvc/config
+        #   cat .dvc/config.local || true
+
+        #   dvc remote modify --local local_remote keyfile ~/.ssh/dvc_key
+
+        #   echo "===== TESTE SSH ====="
+        #   ssh -i ~/.ssh/dvc_key \
+        #     -o StrictHostKeyChecking=no \
+        #     ${{ secrets.RPI_USER }}@${{ secrets.RPI_HOST }} \
+        #     "echo SSH_OK"
+
+        #   dvc pull -v
 
       - name: Disponibiliza o modelo em /app/models (mesmo path usado no Docker)
         run: |
