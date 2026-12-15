@@ -21,6 +21,23 @@ from schemas import (
     PredictResponse,
 )
 
+# Adicionar após os imports existentes em app/main.py
+
+import json
+import uuid
+
+def log_event(event: str, level: str = "INFO", **kwargs):
+    """Emite um evento estruturado em JSON para stdout."""
+    import time
+    record = {
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "level":     level,
+        "event":     event,
+        **kwargs,
+    }
+    print(json.dumps(record, ensure_ascii=False), flush=True)
+
+
 app = FastAPI(
     title="YOLO Inference API",
     description="API REST para inferência com YOLOv8 e Câmera no Raspberry Pi 5",
@@ -128,25 +145,36 @@ async def health_check():
 
 @app.post("/predict", response_model=PredictResponse)
 def predict(request: PredictRequest):
+    request_id = str(uuid.uuid4())[:8]
     _metrics["total"] += 1
+
+    log_event("predict_start",
+              request_id=request_id,
+              model=request.model_name,
+              confidence=request.confidence)
+
+    if not request.image_base64 and not request.image_url:
+        log_event("predict_error", level="WARN",
+                  request_id=request_id, reason="missing_input")
+        raise HTTPException(status_code=422,
+            detail="Forneça image_base64 ou image_url.")
     try:
-        img = _load_image_from_request(request)
+        if request.image_base64:
+            img = _decode_image(request.image_base64)
+        else:
+            import httpx
+            resp = httpx.get(request.image_url, timeout=10)
+            resp.raise_for_status()
+            img = _decode_image(base64.b64encode(resp.content).decode())
+
         result = _run_inference(img, request.model_name, request.confidence)
         _metrics["success"] += 1
         _metrics["total_ms"] += result.inference_ms
-        return result
-    except HTTPException:
-        raise
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/predict/image", responses={200: {"content": {"image/jpeg": {}}}})
 def predict_image(request: PredictRequest):
     """Executa inferência em imagem enviada e retorna JPEG com caixas delimitadoras."""
     _metrics["total"] += 1
-    try:
         img_rgb = _load_image_from_request(request)
         model = load_model(request.model_name)
 
