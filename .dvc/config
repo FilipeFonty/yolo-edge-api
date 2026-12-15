@@ -2,4 +2,4 @@
     remote = local_remote
 ['remote "local_remote"']
     url = ssh://pnaat@100.64.89.49/home/pnaat/dvc-storage
-    user = $RPI_USER
+    user = pnaat
