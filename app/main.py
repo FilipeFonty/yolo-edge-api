@@ -148,33 +148,80 @@ def predict(request: PredictRequest):
     request_id = str(uuid.uuid4())[:8]
     _metrics["total"] += 1
 
-    log_event("predict_start",
-              request_id=request_id,
-              model=request.model_name,
-              confidence=request.confidence)
+    log_event(
+        "predict_start",
+        request_id=request_id,
+        model=request.model_name,
+        confidence=request.confidence,
+    )
 
     if not request.image_base64 and not request.image_url:
-        log_event("predict_error", level="WARN",
-                  request_id=request_id, reason="missing_input")
-        raise HTTPException(status_code=422,
-            detail="Forneça image_base64 ou image_url.")
+        log_event(
+            "predict_error",
+            level="WARN",
+            request_id=request_id,
+            reason="missing_input",
+        )
+        raise HTTPException(
+            status_code=422,
+            detail="Forneça image_base64 ou image_url.",
+        )
+
     try:
         if request.image_base64:
             img = _decode_image(request.image_base64)
         else:
-            import httpx
-            resp = httpx.get(request.image_url, timeout=10)
+            resp = httpx.get(
+                request.image_url,
+                timeout=10,
+                follow_redirects=True,
+            )
             resp.raise_for_status()
-            img = _decode_image(base64.b64encode(resp.content).decode())
+            img = np.array(
+                Image.open(io.BytesIO(resp.content)).convert("RGB")
+            )
 
-        result = _run_inference(img, request.model_name, request.confidence)
+        result = _run_inference(
+            img,
+            request.model_name,
+            request.confidence,
+        )
+
         _metrics["success"] += 1
         _metrics["total_ms"] += result.inference_ms
+
+        log_event(
+            "predict_complete",
+            request_id=request_id,
+            model=result.model_used,
+            detections=len(result.detections),
+            inference_ms=result.inference_ms,
+        )
+
+        return result
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        log_event(
+            "predict_error",
+            level="ERROR",
+            request_id=request_id,
+            error=str(e),
+        )
+        raise HTTPException(
+            status_code=500,
+            detail=str(e),
+        )
 
 @app.post("/predict/image", responses={200: {"content": {"image/jpeg": {}}}})
 def predict_image(request: PredictRequest):
     """Executa inferência em imagem enviada e retorna JPEG com caixas delimitadoras."""
+
     _metrics["total"] += 1
+
+    try:
         img_rgb = _load_image_from_request(request)
         model = load_model(request.model_name)
 
@@ -191,11 +238,17 @@ def predict_image(request: PredictRequest):
         buffer = io.BytesIO()
         annotated_pil.save(buffer, format="JPEG", quality=95)
 
-        return Response(content=buffer.getvalue(), media_type="image/jpeg")
+        return Response(
+            content=buffer.getvalue(),
+            media_type="image/jpeg",
+        )
+
     except HTTPException:
         raise
+
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
