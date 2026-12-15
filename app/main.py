@@ -171,27 +171,6 @@ def predict(request: PredictRequest):
         _metrics["success"] += 1
         _metrics["total_ms"] += result.inference_ms
 
-    # sugestão de melhoria, acrescentar em app/main.py, ao final do endpoint /predict 
-    import json
-    import logging
-    from datetime import datetime, UTC
-
-    logger = logging.getLogger(__name__)
-
-    logger.info(
-        json.dumps(
-            {
-                "timestamp": datetime.now(UTC).isoformat(),
-                "level": "INFO",
-                "event": "predict_complete",
-                "request_id": request_id,
-                "model": MODEL_PATH.name,
-                "detections": len(detections),
-                "inference_ms": round(inference_ms, 1),
-            }
-        )
-    )
-
 @app.post("/predict/image", responses={200: {"content": {"image/jpeg": {}}}})
 def predict_image(request: PredictRequest):
     """Executa inferência em imagem enviada e retorna JPEG com caixas delimitadoras."""
