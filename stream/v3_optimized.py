@@ -112,25 +112,28 @@ class RealtimeDetector:
 
     def __init__(self, model_path: str, conf: float,
                  infer_every: int, infer_size: int):
+
         print(f"[RealtimeDetector] Modelo: {model_path}")
         print(f"[RealtimeDetector] Inferência a cada {infer_every} frames")
         print(f"[RealtimeDetector] Tamanho de inferência: {infer_size}px")
 
-        self.model       = YOLO(model_path)
-        self.conf        = conf
+        self.model = YOLO(model_path)
+        self.conf = conf
         self.infer_every = infer_every
-        self.infer_size  = infer_size
+        self.infer_size = infer_size
 
         from preprocessing.preprocessor import Preprocessor, PreprocessConfig
-	    self.preprocessor = Preprocessor(PreprocessConfig(infer_size=infer_size))
 
-        self._frame_idx   = 0
-        self._last_boxes  = []      # [(label, conf, x1,y1,x2,y2), ...]
+        self.preprocessor = Preprocessor(
+            PreprocessConfig(infer_size=infer_size)
+        )
+
+        self._frame_idx = 0
+        self._last_boxes = []
         self._last_infer_ms = 0.0
 
-        # FPS calculado sobre janela deslizante de 30 frames
         self._fps_window = deque(maxlen=30)
-        self._t_last     = time.perf_counter()
+        self._t_last = time.perf_counter()
 
     def process(self, frame: np.ndarray) -> np.ndarray:
         """

@@ -19,7 +19,11 @@ RUN pip install --no-cache-dir torch torchvision --index-url https://download.py
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app/ .
+# Copia a aplicação
+COPY app/ /app/
+
+# Copia o módulo de pré-processamento
+COPY preprocessing/ /app/preprocessing/
 
 EXPOSE 8000
 
