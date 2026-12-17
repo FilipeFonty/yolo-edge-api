@@ -17,6 +17,13 @@ services:
     environment:
       - MODEL_NAME=yolo-epi.pt
       # - MODEL_NAME=yolov8n.pt
+    command: >
+      python3 stream/mjpeg_server.py
+      --device 0
+      --model models/yolo-epi.pt
+      --infer-every 3
+      --infer-size 320
+      --port 5000
     networks:
       - yolo-net
     restart: unless-stopped
@@ -41,28 +48,6 @@ services:
     depends_on:
       yolo-api:
         condition: service_healthy
-
-  yolo-stream:
-    build:
-      context: .
-      dockerfile: Dockerfile.api
-    container_name: yolo-stream
-    working_dir: /app
-    ports:
-      - "5000:5000"
-    volumes:
-      - ./models:/app/models:ro
-      - ./stream:/app/stream:ro
-    command: >
-      python3 stream/mjpeg_server.py
-      --device 0
-      --model models/yolo-epi.pt
-      --infer-every 3
-      --infer-size 320
-      --port 5000
-    networks:
-      - yolo-net
-    restart: unless-stopped
 
 networks:
   yolo-net:
