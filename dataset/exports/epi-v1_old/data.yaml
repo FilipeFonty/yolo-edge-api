@@ -1,0 +1,15 @@
+path: C:/Users/FIT/Projetos/yolo-edge-api/dataset/exports/epi-v1
+names:
+- Capacete
+- Colete
+- Pessoa
+nc: 3
+roboflow:
+  license: CC BY 4.0
+  project: epi-detection-rpi5-6q1f3-f146c
+  url: https://universe.roboflow.com/projeto01-b1uzn/epi-detection-rpi5-6q1f3-f146c/dataset/1
+  version: 1
+  workspace: projeto01-b1uzn
+test: test/images
+train: train/images
+val: valid/images

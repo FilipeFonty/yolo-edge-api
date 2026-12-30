@@ -20,7 +20,7 @@ if __name__ == "__main__":
 
     results = model.train(
         data="dataset/exports/epi-v1/data.yaml",
-        epochs=5,
+        epochs=3,
         imgsz=320,
         device=device,
         patience=20,
